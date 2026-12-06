@@ -12,7 +12,7 @@ import (
 
 // goldenWireSHA256 pins the host wire fixture (tests/wire_fixtures/wire_golden.json).
 // Regenerating the fixture on the host requires updating this pin in the same change.
-const goldenWireSHA256 = "38904a5672882b345a3f9786566893220e1e37da51336df22301ade30b5a6cef"
+const goldenWireSHA256 = "fa5da84eea8d5f96ab92e95a18f3f6d36bfb59f91203abdda85f47744bd0d05c"
 
 // loadWireGolden loads the pinned fixture and returns its named cases.
 func loadWireGolden(t *testing.T) map[string]interface{} {
