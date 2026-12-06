@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.25] - 2026-12-06
+
+### Changed
+- Fix version bump for dependency sync with the host; all tests verified green post-sync.
+- `ClientVersion` bumped to `0.4.25`.
+
 ## [0.4.24] - 2026-12-06
 
 ### Changed
