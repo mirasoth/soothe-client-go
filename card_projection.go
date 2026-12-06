@@ -5,8 +5,12 @@ import "strings"
 // ParsedCardFrame is one soothe.card.* custom payload after peel.
 type ParsedCardFrame struct {
 	WireType string
-	Card     map[string]interface{}
-	Patch    map[string]interface{}
+	// CardID is the envelope-level card_id the mutation targets. The daemon
+	// sets it on every mutation frame; it wins over any id inside the patch
+	// data (patch id is a non-updatable identity field, never a router).
+	CardID string
+	Card   map[string]interface{}
+	Patch  map[string]interface{}
 }
 
 var cardMutationTypes = map[string]struct{}{
@@ -15,6 +19,52 @@ var cardMutationTypes = map[string]struct{}{
 	EventCardFinalized:   {},
 	EventCardReplayBegin: {},
 	EventCardReplayEnd:   {},
+}
+
+// UpdatableCardFields is the set of card fields callers may mutate via
+// soothe.card.updated / soothe.card.finalized patches (parity with the Python
+// client's UPDATABLE_FIELDS). Identity fields (id/type/timestamp) are not
+// updatable; CardProjection.Apply filters patch keys against this set.
+var UpdatableCardFields = map[string]struct{}{
+	"content":                      {},
+	"tool_status":                  {},
+	"tool_output":                  {},
+	"tool_expanded":                {},
+	"tool_rows_json":               {},
+	"skill_expanded":               {},
+	"is_streaming":                 {},
+	"height_hint":                  {},
+	"step_tool_calls_json":         {},
+	"step_progress_description":    {},
+	"step_progress_phase":          {},
+	"step_success":                 {},
+	"step_duration_ms":             {},
+	"step_tool_call_count":         {},
+	"step_summary":                 {},
+	"step_retry_attempt":           {},
+	"step_retry_max":               {},
+	"step_recovered":               {},
+	"step_prior_tool_calls":        {},
+	"step_prior_duration_ms":       {},
+	"step_context_pct":             {},
+	"step_reason":                  {},
+	"cognition_plan_status":        {},
+	"cognition_plan_iteration":     {},
+	"cognition_plan_action":        {},
+	"cognition_plan_assessment":    {},
+	"cognition_plan_strategy":      {},
+	"cognition_plan_last_message":  {},
+	"cognition_goal_snapshot_json": {},
+	"loop_output_phase":            {},
+	"diff_file_path":               {},
+	"skill_description":            {},
+	"skill_body":                   {},
+	"skill_args":                   {},
+	"plan_review_action":           {},
+	"plan_review_comments":         {},
+	"plan_markdown":                {},
+	"plan_path":                    {},
+	"plan_origin_node":             {},
 }
 
 // ParseCardCustomPayload parses a custom-mode card frame, or nil if not a card frame.
@@ -47,12 +97,12 @@ func ParseCardCustomPayload(data interface{}) *ParsedCardFrame {
 		if strings.TrimSpace(asString(payload["id"])) == "" && cardID != "" {
 			payload["id"] = cardID
 		}
-		return &ParsedCardFrame{WireType: wireType, Card: payload, Patch: map[string]interface{}{}}
+		return &ParsedCardFrame{WireType: wireType, CardID: cardID, Card: payload, Patch: map[string]interface{}{}}
 	}
 	if strings.TrimSpace(asString(payload["id"])) == "" && cardID != "" {
 		payload["id"] = cardID
 	}
-	return &ParsedCardFrame{WireType: wireType, Patch: payload}
+	return &ParsedCardFrame{WireType: wireType, CardID: cardID, Patch: payload}
 }
 
 // CardProjection is an in-memory card_id → wire dict map driven by soothe.card.* frames.
@@ -121,7 +171,14 @@ func (p *CardProjection) Apply(data interface{}) bool {
 		p.cards[id] = cp
 		return true
 	case EventCardUpdated, EventCardFinalized:
-		id := strings.TrimSpace(asString(parsed.Patch["id"]))
+		// Route by the envelope-level card_id; fall back to the patch's id
+		// for frames that only carry data.id (Python parse injects the
+		// envelope card_id into the patch, so both resolve identically
+		// for well-formed daemon frames).
+		id := parsed.CardID
+		if id == "" {
+			id = strings.TrimSpace(asString(parsed.Patch["id"]))
+		}
 		if id == "" {
 			return true
 		}
@@ -134,7 +191,9 @@ func (p *CardProjection) Apply(data interface{}) bool {
 			next[k] = v
 		}
 		for k, v := range parsed.Patch {
-			if k == "id" || k == "type" {
+			if _, updatable := UpdatableCardFields[k]; !updatable {
+				// Silently ignore non-updatable fields; preserves identity
+				// invariants on id/type/timestamp (Python ledger parity).
 				continue
 			}
 			next[k] = v

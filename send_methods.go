@@ -345,6 +345,32 @@ func (c *Client) SendLoopInput(ctx context.Context, loopID string, content strin
 	}))
 }
 
+// SendFollowOnConfirm confirms a parked goal follow-on handoff (loop_follow_on).
+//
+// The daemon enqueues the continuation goal turn — agent mode by default, or
+// plan mode when asMode is "plan" (plan review approve then walks the existing
+// exec continuation). The signal itself never starts a turn.
+func (c *Client) SendFollowOnConfirm(ctx context.Context, loopID, followOnID, asMode string) error {
+	if asMode != "plan" {
+		asMode = "agent"
+	}
+	return c.SendMessage(ctx, NewNotificationEnvelope("loop_follow_on", map[string]interface{}{
+		"loop_id":      loopID,
+		"follow_on_id": followOnID,
+		"action":       "confirm",
+		"as_mode":      asMode,
+	}))
+}
+
+// SendFollowOnDismiss dismisses a parked goal follow-on handoff (loop_follow_on).
+func (c *Client) SendFollowOnDismiss(ctx context.Context, loopID, followOnID string) error {
+	return c.SendMessage(ctx, NewNotificationEnvelope("loop_follow_on", map[string]interface{}{
+		"loop_id":      loopID,
+		"follow_on_id": followOnID,
+		"action":       "dismiss",
+	}))
+}
+
 // ---------------------------------------------------------------------------
 // Additional loop send methods
 // ---------------------------------------------------------------------------

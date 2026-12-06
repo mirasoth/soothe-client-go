@@ -76,6 +76,33 @@ const (
 	EventBranchRetryStarted = "soothe.cognition.branch.retry.started"
 )
 
+// Wired specialist lifecycle (orphan SubAgent card)
+const (
+	EventWiredSubagentStarted   = "soothe.cognition.wired_subagent.started"
+	EventWiredSubagentCompleted = "soothe.cognition.wired_subagent.completed"
+	EventWiredSubagentFailed    = "soothe.cognition.wired_subagent.failed"
+	EventWiredSubagentCancelled = "soothe.cognition.wired_subagent.cancelled"
+)
+
+// Intent classification event
+const (
+	EventIntentClassified = "soothe.cognition.intent.classified"
+)
+
+// Clarification relay events
+const (
+	EventLoopClarificationRequested = "soothe.loop.clarification.requested"
+	EventLoopClarificationAnswered  = "soothe.loop.clarification.answered"
+	EventLoopClarificationDeferred  = "soothe.loop.clarification.deferred"
+)
+
+// Step completion reason codes (wire contract, mirrors the host's
+// StepCompletionReport reason vocabulary): ToolBudgetExhausted when the
+// per-step tool call budget cut the stream short.
+const (
+	ToolBudgetExhausted = "tool_budget_exhausted"
+)
+
 // Error events
 const (
 	EventGeneralFailed = "soothe.error.general.failed"

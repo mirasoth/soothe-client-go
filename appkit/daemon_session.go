@@ -268,6 +268,27 @@ func (s *DaemonSession) CancelActiveTurn(ctx context.Context) error {
 	return s.client.Notify(ctx, "slash_command", map[string]interface{}{"cmd": "/cancel"})
 }
 
+// SendFollowOnConfirm confirms the parked goal follow-on handoff on the active
+// loop (loop_follow_on wire). The daemon enqueues the continuation goal turn —
+// agent mode by default, or plan mode when asMode is "plan".
+func (s *DaemonSession) SendFollowOnConfirm(ctx context.Context, followOnID, asMode string) error {
+	loopID := s.LoopID()
+	if loopID == "" {
+		return fmt.Errorf("no active loop session")
+	}
+	return s.client.SendFollowOnConfirm(ctx, loopID, followOnID, asMode)
+}
+
+// SendFollowOnDismiss dismisses the parked goal follow-on handoff on the
+// active loop (loop_follow_on wire).
+func (s *DaemonSession) SendFollowOnDismiss(ctx context.Context, followOnID string) error {
+	loopID := s.LoopID()
+	if loopID == "" {
+		return fmt.Errorf("no active loop session")
+	}
+	return s.client.SendFollowOnDismiss(ctx, loopID, followOnID)
+}
+
 // ListLoops fetches loop list via the RPC sidecar.
 func (s *DaemonSession) ListLoops(ctx context.Context, limit int) (map[string]interface{}, error) {
 	s.rpcMu.Lock()
