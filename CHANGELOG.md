@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.26] - 2026-12-06
+
+### Added
+- `SendFollowOnConfirm` / `SendFollowOnDismiss` on `Client` and `DaemonSession` for the `loop_follow_on` wire signal (confirm a parked goal follow-on in agent or plan mode, or dismiss it).
+- `ToolBudgetExhausted` step completion reason constant and event constants for wired-subagent lifecycle, intent classification, and clarification relay.
+
+### Changed
+- Card patches accept `step_context_pct`, `step_reason`, `cognition_plan_last_message`, and step retry/recovery fields; `soothe.card.updated` / `soothe.card.finalized` now route by the envelope `card_id` and ignore non-updatable identity fields.
+- `ClientVersion` bumped to `0.4.26`.
+
 ## [0.4.25] - 2026-12-06
 
 ### Changed
